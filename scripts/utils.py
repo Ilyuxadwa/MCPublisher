@@ -1,92 +1,112 @@
-import os
-import sys
-import ctypes
-from pathlib import Path
-from parse import parse
-import shutil
 import json
+import os
+
+from parse import parse
 
 
 
-# ---------- Operations with directories ----------
+# ---------- Config loading ----------
 
-def app_dir():
-    if sys.platform == "win32":
-        buf = ctypes.create_unicode_buffer(32768)
-        if ctypes.windll.kernel32.GetModuleFileNameW(None, buf, len(buf)):
-            exe = Path(buf.value)
-            if not exe.stem.lower().startswith("python"):
-                return exe.parent
-    return Path(__file__).resolve().parent.parent
+def load_json(path):
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
 
-def create_dirs(mods_dir):
-    if mods_dir == "":
-        mods_dir = str(app_dir() / "mods")
 
-    if not os.path.exists(mods_dir):
-        os.makedirs(mods_dir)
-
-def remove_dirs(mods_dir):
-    if os.path.exists(mods_dir):
-        shutil.rmtree(mods_dir)
+MESSAGES = load_json("config/messages.json")
+PLATFORMS = load_json("config/platforms.json")
 
 
 
-# ---------- Operations with mods ----------
+# ---------- Config lookups ----------
 
-def get_mods(directory, mod_file_format, history, logger):
-    if os.path.exists(directory):
-        raw_files = os.listdir(directory)
-
-    if len(raw_files) > 0: 
-        files = [] 
-        for file in raw_files:
-            final = convert_to_data(file, mod_file_format, history)
-            if final[0] != "Warn" and final[0] != "Error":
-                files.append(final)
-            else:
-                if final[0] == "Warn":
-                    logger.warn(f"{final[1]}: {final[2]}")
-                elif final[0] == "Error":
-                    logger.error(f"{final[1]}: {final[2]}")
-        return files
-    return logger.error("No mods found in the specified directory.")
+def message(key, **values):
+    if key not in MESSAGES:
+        raise KeyError(f"No message mapped for '{key}'")
+    return MESSAGES[key].format(**values)
 
 
-def convert_to_data(file, mod_file_format, history = None):
-    if "-sources" in file or "-javadoc" in file:
-        return ["Warn", file, "This file is not a valid mod file, skipping..."]
-    if history is None:
-        history = set()
-    parsed = parse(mod_file_format, file)
-    if parsed:
-        if not file in history:
-            return [file, parsed["mod_id"], parsed["mod_version"], parsed["loader"], parsed["mc_version"]]
-        else:
-            return ["Error", file, "This file was already published."]
-    else:
-        return ["Error", file, "This file does not follow the required naming convention, skipping..."]
+def platform(name):
+    if name not in PLATFORMS:
+        raise KeyError(f"No platform mapped for '{name}'")
+    return PLATFORMS[name]
+
+
+def curseforge_loader(loader):
+    return platform("curseforge")["loader_names"].get(loader.lower(), loader)
 
 
 
-# ---------- Main logic ----------
+# ---------- Directories ----------
 
-def save_dict(value):
+def ensure_dir(path):
+    if path and not os.path.exists(path):
+        os.makedirs(path)
+
+
+
+# ---------- Mod files ----------
+
+def read_mod_files(directory, mod_file_format):
+    if not os.path.isdir(directory):
+        return [], [("error", message("mods_dir_missing", directory=directory))]
+
+    files = os.listdir(directory)
+    if not files:
+        return [], [("error", message("no_mods_found"))]
+
+    mods, issues = [], []
+    for file in files:
+        if "-sources" in file or "-javadoc" in file:
+            issues.append(("warn", message("not_a_mod_file", file=file)))
+            continue
+
+        parsed = parse(mod_file_format, file)
+        if not parsed:
+            issues.append(("error", message("bad_file_name", file=file)))
+            continue
+
+        mods.append({
+            "file": file,
+            "mod_id": parsed["mod_id"],
+            "version": parsed["mod_version"],
+            "loader": parsed["loader"],
+            "mc_version": parsed["mc_version"],
+        })
+    return mods, issues
+
+
+
+# ---------- History ----------
+
+def history_key(file, platform_name):
+    return file + platform(platform_name)["history_suffix"]
+
+
+def history_line(entry):
+    for info in PLATFORMS.values():
+        if entry.endswith(info["history_suffix"]):
+            return message("history_entry", file=entry.removesuffix(info["history_suffix"]), platform=info["label"])
+    return None
+
+
+
+# ---------- Storage format ----------
+
+def to_json(value):
     return json.dumps(value)
 
 
-def get_dict(raw):
-    default={}
-    if raw:
-        return json.loads(raw)
-    return default
+def from_json(raw):
+    return json.loads(raw) if raw else {}
 
 
 
 # ---------- Formatting ----------
 
-def format_changes(mod_id, mod_name, name, version, changes):
-    final_changes = ""
-    for change in changes:
-        final_changes += f"- {change}\n"
-    return f"# ***{name}***\n###### v{version} for {mod_name}\n---\n ### What's New:\n {final_changes}" 
+def format_changelog(mod_name, name, version, changes):
+    lines = "".join(message("changelog_line", change=change) for change in changes)
+    return message("changelog", name=name, version=version, mod_name=mod_name, changes=lines)
+
+
+def release_name(mod_name, version, loader, mc_version):
+    return message("release_name", mod_name=mod_name, version=version, loader=loader.capitalize(), mc_version=mc_version)

@@ -1,0 +1,27 @@
+{
+    "mod_id_and_name_required": "Mod ID and name are required!",
+    "project_id_required": "At least one of CurseForge ID or Modrinth ID is required!",
+    "mod_exists": "Mod ID already exists!",
+    "select_mod": "Please select a mod ID!",
+    "mod_not_found": "Mod with selected ID not found!",
+    "mod_and_version_required": "Please select a mod ID and version!",
+    "changelog_exists": "Changelog for this version already exists.",
+    "changelog_not_found": "Mod with selected ID or version not found!",
+
+    "mods_dir_missing": "Mods directory '{directory}' does not exist.",
+    "no_mods_found": "No mods found in the specified directory.",
+    "no_mods_loaded": "No mods loaded for publishing.",
+    "not_a_mod_file": "{file}: This file is not a valid mod file, skipping...",
+    "bad_file_name": "{file}: This file does not follow the required naming convention, skipping...",
+
+    "upload_success": "was published to {platform} as file {file_id}",
+    "upload_bad_response": "{platform} returned non-JSON response [{status}]: {body}",
+    "upload_failed": "{platform} upload failed [{status}]: {body}",
+
+    "history_entry": "{file} was published to {platform}",
+    "history_empty": "Nothing was published yet.",
+
+    "release_name": "{mod_name} {version} for {loader} {mc_version}",
+    "changelog": "# ***{name}***\n###### v{version} for {mod_name}\n---\n ### What's New:\n {changes}",
+    "changelog_line": "- {change}\n"
+}

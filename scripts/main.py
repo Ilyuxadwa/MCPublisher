@@ -1,143 +1,216 @@
 from unified_ui.logger import Logger
-import utils
+
 import publisher
+import utils
 
 
+
+# ---------- Context ----------
 
 logger = Logger()
 
-directory = ""
-mod_file_format = "{mod_id}[{mod_version}]-{loader}({mc_version}).jar"
-display_unknown_mods = True
-display_mods_without_changelog = True
-show_logs = True
-save_cache = True
+# Current settings values; these are the defaults, replaced when saved ones load or Apply is pressed
+settings = {
+    "mods_dir": "assets/mods",
+    "mod_file_format": "{mod_id}[{mod_version}]-{loader}({mc_version}).jar",
+    "display_unknown_mods": True,
+    "display_mods_without_changelog": True,
+    "show_logs": True,
+    "save_cache": True,
+    "modrinth_token": "",
+    "curseforge_token": "",
+}
 
-loaded_mods = []
-current_logs = []
+STATUS_DISPLAY_SETTINGS = {     # mod status -> setting that decides if it is shown ("ready" is always shown)
+    "unknown": "display_unknown_mods",
+    "no_changelog": "display_mods_without_changelog",
+}
 
-saved_cache = []
-registered_mods = {}
-changelogs = {}
-
-MODRINTH_TOKEN = ""
-CURSEFORGE_TOKEN = ""
+loaded_mods = []        # mod files found by the last scan
+history = []            # "<file><platform suffix>" for every published file
+registered_mods = {}    # mod_id -> {"name", "curseforge_id", "modrinth_id", "curseforge_deps", "modrinth_deps"}
+changelogs = {}         # mod_id -> version -> {"name", "changes"}
 
 
 
-# ---------- Start everything ----------
+# ---------- Start ----------
 
 async def start(app):
-    global registered_mods
-    global changelogs
-    global directory
-    global saved_cache
-    utils.create_dirs(directory)
-    changelogs = utils.get_dict(await app.load("changelogs"))
-    registered_mods = utils.get_dict(await app.load("registered_mods"))
-    cache = await app.load("history")
-    if cache:
-        saved_cache = cache
+    global registered_mods, changelogs, history
+
+    utils.ensure_dir(settings["mods_dir"])
+    registered_mods = utils.from_json(await app.load("registered_mods"))
+    changelogs = utils.from_json(await app.load("changelogs"))
+    history = await app.load("history", default=[])
 
 
-# ---------- Essentials ----------
 
-def get_mods():
+# ---------- Settings ----------
+
+def setting_changer(key):
+    return lambda value: change_setting(key, value)
+
+
+def change_setting(key, value):
+    settings[key] = value
+    if key == "mods_dir":
+        utils.ensure_dir(value)
+
+
+
+# ---------- Logging ----------
+
+def log(level, text):
+    getattr(logger, level)(text)
+
+
+
+# ---------- Mod files ----------
+
+def scan_mods():
     global loaded_mods
-    global current_logs
-    global saved_cache
-    global logger
+
     logger.clear()
-    loaded_mods = utils.get_mods(directory, mod_file_format, saved_cache, logger)
-    return loaded_mods
+    loaded_mods, issues = utils.read_mod_files(settings["mods_dir"], settings["mod_file_format"])
+    for level, text in issues:
+        log(level, text)
 
-def check_mod(mod_id):
-    return mod_id in registered_mods
+    visible = []
+    for mod in loaded_mods:
+        status = mod_status(mod)
+        display_setting = STATUS_DISPLAY_SETTINGS.get(status)
+        if display_setting is None or settings[display_setting]:
+            visible.append((mod, status))
+    return visible
 
-def check_changelog(mod_id, version):
-    return mod_id in changelogs and version in changelogs[mod_id]
 
-
-def set_directory(value):
-    global directory
-    if directory != "MCPublisher/" + value:
-        utils.remove_dirs(directory)
-        directory = "MCPublisher/" + value
-        utils.create_dirs("MCPublisher/" + value)
-
-def set_mod_file_format(value):
-    global mod_file_format
-    mod_file_format = value
-
-def set_display_unknown_mods(value):
-    global display_unknown_mods
-    display_unknown_mods = value
-
-def set_display_mods_without_changelog(value):
-    global display_mods_without_changelog
-    display_mods_without_changelog = value
-
-def set_show_logs(value):
-    global show_logs
-    show_logs = value
-
-def set_save_cache(value):
-    global save_cache
-    save_cache = value
-
-def set_modrinth_token(value):
-    global MODRINTH_TOKEN
-    MODRINTH_TOKEN = value
-
-def set_curseforge_token(value):
-    global CURSEFORGE_TOKEN
-    CURSEFORGE_TOKEN = value
+def mod_status(mod):
+    if mod["mod_id"] not in registered_mods:
+        return "unknown"
+    if mod["version"] not in changelogs.get(mod["mod_id"], {}):
+        return "no_changelog"
+    return "ready"
 
 
 
-# ---------- Savers ----------
+# ---------- Registered mods ----------
 
-async def save_mods(app):
-    global registered_mods
-    await app.save("registered_mods", utils.save_dict(registered_mods))
+def save_mod(app, mod_id, fields, is_new):
+    if not mod_id or not fields["name"]:
+        return utils.message("mod_id_and_name_required")
+    if not fields["curseforge_id"] and not fields["modrinth_id"]:
+        return utils.message("project_id_required")
+    if is_new and mod_id in registered_mods:
+        return utils.message("mod_exists")
 
-async def save_changelog(app):
-    global changelogs
-    await app.save("changelogs", utils.save_dict(changelogs))
+    registered_mods[mod_id] = {
+        "name": fields["name"],
+        "curseforge_id": fields["curseforge_id"] or "",
+        "modrinth_id": fields["modrinth_id"] or "",
+        "curseforge_deps": (fields["curseforge_deps"] or "").split(),
+        "modrinth_deps": (fields["modrinth_deps"] or "").split(),
+    }
+    app.page.run_task(save_registered_mods, app)
+    return None
 
-async def save_caches(app):
-    global registered_mods
-    await app.save("history", saved_cache)
+
+def mod_fields(mod_id):
+    info = registered_mods[mod_id]
+    return {
+        "name": info["name"],
+        "curseforge_id": info["curseforge_id"],
+        "modrinth_id": info["modrinth_id"],
+        "curseforge_deps": " ".join(info["curseforge_deps"]),
+        "modrinth_deps": " ".join(info["modrinth_deps"]),
+    }
+
+
+def delete_mod(app, mod_id):
+    if not mod_id:
+        return utils.message("select_mod")
+    if mod_id not in registered_mods:
+        return utils.message("mod_not_found")
+
+    del registered_mods[mod_id]
+    app.page.run_task(save_registered_mods, app)
+    return None
 
 
 
-# ---------- Publish ----------
+# ---------- Changelogs ----------
 
-def publish():
-    global CURSEFORGE_TOKEN
-    global MODRINTH_TOKEN
-    global logger
-    global loaded_mods
-    global registered_mods
-    global changelogs
-    global save_cache
-    global saved_cache
-    global directory
+def save_changelog(app, mod_id, version, name, changes, is_new):
+    if not mod_id or not version:
+        return utils.message("mod_and_version_required")
+    if is_new and version in changelogs.get(mod_id, {}):
+        return utils.message("changelog_exists")
+
+    changelogs.setdefault(mod_id, {})[version] = {"name": name or "", "changes": (changes or "").split("\n")}
+    app.page.run_task(save_changelogs, app)
+    return None
+
+
+def changelog_fields(mod_id, version):
+    entry = changelogs.get(mod_id, {}).get(version)
+    if entry is None:
+        return None
+    return {"name": entry["name"], "changes": "\n".join(entry["changes"])}
+
+
+def changelog_preview(mod_id, version, name, changes):
+    if mod_id not in registered_mods:
+        return None
+    return utils.format_changelog(registered_mods[mod_id]["name"], name or "", version or "", (changes or "").split("\n"))
+
+
+def delete_changelog(app, mod_id, version):
+    if not mod_id or not version:
+        return utils.message("mod_and_version_required")
+    if version not in changelogs.get(mod_id, {}):
+        return utils.message("changelog_not_found")
+
+    del changelogs[mod_id][version]
+    app.page.run_task(save_changelogs, app)
+    return None
+
+
+
+# ---------- History ----------
+
+def history_lines():
+    return [line for line in (utils.history_line(entry) for entry in history) if line]
+
+
+
+# ---------- Storage ----------
+
+async def save_registered_mods(app):
+    await app.save("registered_mods", utils.to_json(registered_mods))
+
+
+async def save_changelogs(app):
+    await app.save("changelogs", utils.to_json(changelogs))
+
+
+async def save_history(app):
+    await app.save("history", history)
+
+
+
+# ---------- Publishing ----------
+
+def publish(app):
     logger.clear()
     if not loaded_mods:
-        logger.error("No mods loaded for publishing.")
-    logs = publisher.publish(MODRINTH_TOKEN, CURSEFORGE_TOKEN, loaded_mods, registered_mods, changelogs, directory, saved_cache)
-    for log in logs:
-        if log[0]=="Success":
-            logger.success(f"{log[1]} {log[2]}")
-        elif log[0]=="Warn":
-            logger.warn(f"{log[1]} {log[2]}")
-        elif log[0]=="Error":
-            logger.error(f"{log[1]} {log[2]}")
-    if save_cache:
-        for log in logs:
-            if log[0]=="Success" and "CurseForge" in log[2]:
-                saved_cache.append(log[1]+"-cf")
-            if log[0]=="Success" and "Modrinth" in log[2]:
-                saved_cache.append(log[1]+"-mr")
+        logger.error(utils.message("no_mods_loaded"))
+
+    tokens = {"curseforge": settings["curseforge_token"], "modrinth": settings["modrinth_token"]}
+    results = publisher.publish_all(loaded_mods, registered_mods, changelogs, settings["mods_dir"], tokens, history)
+    for result in results:
+        log(result["level"], f"{result['file']} {result['text']}")
+        if result["level"] == "success" and settings["save_cache"]:
+            history.append(utils.history_key(result["file"], result["platform"]))
+
+    if settings["save_cache"]:
+        app.page.run_task(save_history, app)
     return logger

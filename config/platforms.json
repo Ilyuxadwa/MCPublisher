@@ -1,0 +1,20 @@
+{
+    "curseforge": {
+        "label": "CurseForge",
+        "history_suffix": "-cf",
+        "upload_url": "https://minecraft.curseforge.com/api/projects/{project_id}/upload-file",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        "loader_names": {
+            "fabric": "Fabric",
+            "forge": "Forge",
+            "neoforge": "NeoForge",
+            "quilt": "Quilt"
+        }
+    },
+    "modrinth": {
+        "label": "Modrinth",
+        "history_suffix": "-mr",
+        "project_url": "https://api.modrinth.com/v2/project/{project_id}",
+        "upload_url": "https://api.modrinth.com/v2/version"
+    }
+}
