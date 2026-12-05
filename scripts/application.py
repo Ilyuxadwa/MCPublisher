@@ -7,13 +7,16 @@ import utils
 
 
 
-DIALOG_FONT = 12
-TABLE_FONT = 24
+DIALOG_FONT = 20       # text, fields and buttons of dialogs and the changelog form
+DIALOG_W = 32          # width of dialog fields, percent of the work area width
+TABLE_FONT = 22
+BUTTON_H = 11          # height of the action buttons under the tables, percent of the work area height
+FORM_W = 46            # width of each changelog form half, percent of the work area width
 
-ROW_COLORS = {      # mod status -> files table row color
-    "ready": "#8df9b4",
-    "unknown": "#f98d8d",
-    "no_changelog": "#f9e18d",
+STATUS_PILLS = {    # mod status -> (label, theme color attribute, icon) of the files table status pill
+    "ready": ("ready", "success_color", ft.Icons.CHECK_ROUNDED),
+    "unknown": ("unknown", "error_color", ft.Icons.BLOCK_ROUNDED),
+    "no_changelog": ("no changelog", "warning_color", ft.Icons.EDIT_NOTE_ROUNDED),
 }
 
 tables = {}     # table name -> tools.Table on the current page, rebuilt with each page
@@ -22,32 +25,38 @@ tables = {}     # table name -> tools.Table on the current page, rebuilt with ea
 
 # ---------- Shared helpers ----------
 
-def icon_button(app, icon, kind, on_click, w=None, h=None):
-    colors = {
-        "main": (app.theme.button, app.theme.primary),
-        "additional": (app.theme.button_additional, app.theme.secondary),
-        "ok": (app.theme.ok_button, app.theme.background),
-        "cancel": (app.theme.cancel_button, app.theme.background),
-    }
-    bgcolor, color = colors[kind]
-    side = tools.adapt_width(app, w) if w is not None else tools.adapt_height(app, h)
-    return ft.IconButton(icon, bgcolor=bgcolor, icon_color=color, icon_size=side * 0.5, width=side, height=side, padding=5, on_click=on_click)
+def action_button(app, icon, kind, on_click, tooltip=None):
+    # every square button under a table has the same size
+    return tools.icon_button(app, icon, kind, on_click, h=BUTTON_H, tooltip=tooltip)
 
 
 def back_button(app, page):
-    return app.alignment("rend", icon_button(app, ft.Icons.ARROW_BACK_ROUNDED, "main", lambda: app.navigate(page), h=10))
+    return app.alignment("rstart", tools.icon_button(app, ft.Icons.ARROW_BACK_ROUNDED, "main", lambda: app.navigate(page), h=8), w=FORM_W * 2 + 4)
 
 
 def message_text(app):
-    return tools.primary_text(app, "", DIALOG_FONT)
+    return ft.Text("", color=app.theme.error_color, size=tools.adapt_font(app, DIALOG_FONT * 0.85), font_family=app.theme.font_family)
 
 
 def close_dialog_button(app, text="Close"):
     return tools.cancel_button(app, text, font_size=DIALOG_FONT, on_click=lambda: app.page.pop_dialog())
 
 
+def dialog_body(app, *controls):
+    # tight, so the dialog is only as tall as its fields
+    return ft.Column(list(controls), tight=True, spacing=tools.adapt_px(app, 16), horizontal_alignment=ft.CrossAxisAlignment.CENTER)
+
+
+def dialog_entry(app, label, hint):
+    return tools.entry(app, label, w=DIALOG_W, font_size=DIALOG_FONT, hint_text=hint)
+
+
+def dialog_dropdown(app, options, label, **kwargs):
+    return tools.dropdown(app, options, label=label, w=DIALOG_W, font_size=DIALOG_FONT, **kwargs)
+
+
 def data_table(app, *columns, h):
-    return tools.Table(app, TABLE_FONT).cols(*columns).heading_height(12).row_height(8).size(w=88, h=h)
+    return tools.Table(app, TABLE_FONT).cols(*columns).heading_height(9).row_height(8).size(w=FORM_W * 2 + 4, h=h)
 
 
 def markdown_preview(app):
@@ -55,30 +64,36 @@ def markdown_preview(app):
     return ft.Markdown(
         value="",
         md_style_sheet=ft.MarkdownStyleSheet(p_text_style=style, h1_text_style=style, h3_text_style=style, h6_text_style=style, strong_text_style=style),
-        width=tools.adapt_width(app, 40),
-        height=tools.adapt_height(app, 42),
+        expand=True,
     )
 
 
+def page_column(app, *controls):
+    return app.alignment("cstart", *controls, w=100, spacing=tools.adapt_height(app, 3), expand=True)
+
+
 def list_page(app, table, *buttons):
-    app.add_element(back_button(app, "main_page"))
-    app.add_element(app.alignment("rcenter", table.build(), h=56, expand=True))
-    app.add_element(app.alignment("rcenter", *buttons, expand=True))
+    app.add_element(page_column(app,
+        back_button(app, "main_page"),
+        table.build(),
+        app.alignment("rcenter", *buttons, spacing=tools.adapt_px(app, 16))))
 
 
-def changelog_form(app, inputs, preview, message, on_save):
-    app.add_element(back_button(app, "changelogs_page"))
-    app.add_element(app.alignment("rspace_between",
-                        app.alignment("cspace_between", *inputs, w=48, h=60),
-                        app.alignment("cspace_evenly",
-                            ft.Container(content=preview, bgcolor=app.theme.entry, padding=tools.adapt_width(app, 4), width=tools.adapt_width(app, 48), height=tools.adapt_height(app, 50)),
-                            app.alignment("rend",
-                                message,
-                                tools.cancel_button(app, "Close", w=10, h=8, font_size=DIALOG_FONT, on_click=lambda: app.navigate("changelogs_page")),
-                                tools.ok_button(app, "Save", w=10, h=8, font_size=DIALOG_FONT, on_click=on_save),
-                            expand=True),
-                        w=48),
-                    w=100, h=60))
+def changelog_form(app, inputs, changes, preview, message, on_save):
+    gap = tools.adapt_height(app, 2.5)
+    fields = app.alignment("cstart", *inputs, changes, w=FORM_W, h=72, spacing=gap)
+    preview_side = app.alignment("cstart",
+        tools.card(app, ft.Column([tools.secondary_text(app, "PREVIEW", DIALOG_FONT * 0.7, bold=True), preview], spacing=gap, expand=True),
+                   w=FORM_W, h=60, padding=tools.adapt_px(app, 24)),
+        app.alignment("rend",
+            message,
+            tools.cancel_button(app, "Close", w=11, h=8, font_size=DIALOG_FONT, on_click=lambda: app.navigate("changelogs_page")),
+            tools.ok_button(app, "Save", w=11, h=8, font_size=DIALOG_FONT, icon=ft.Icons.SAVE_ROUNDED, on_click=on_save),
+            w=FORM_W, spacing=tools.adapt_px(app, 16)),
+        w=FORM_W, h=72, spacing=gap)
+    app.add_element(page_column(app,
+        back_button(app, "changelogs_page"),
+        app.alignment("rcenter", fields, preview_side, w=100, spacing=tools.adapt_width(app, 4))))
 
 
 
@@ -87,7 +102,8 @@ def changelog_form(app, inputs, preview, message, on_save):
 def fill_files_table():
     table = tables["files"].clear()
     for mod, status in main.scan_mods():
-        table.add_row(mod["mod_id"], mod["version"], mod["loader"], mod["mc_version"], color=ROW_COLORS[status])
+        text, color, icon = STATUS_PILLS[status]
+        table.add_row(mod["mod_id"], mod["version"], mod["loader"], mod["mc_version"], tools.pill(table.app, text, getattr(table.app.theme, color), icon, font_size=20))
     table.update()
 
 
@@ -123,9 +139,13 @@ def publish(app):
 
 def open_history(app):
     lines = main.history_lines() or [utils.message("history_empty")]
+    spacing = tools.adapt_px(app, 10)
     app.open_dialog(tools.dialog(app,
         title="History",
-        content=ft.Column([tools.primary_text(app, line, DIALOG_FONT) for line in lines], scroll=ft.ScrollMode.AUTO),
+        content=ft.Column([tools.primary_text(app, line, DIALOG_FONT) for line in lines], scroll=ft.ScrollMode.AUTO,
+                          width=tools.adapt_width(app, DIALOG_W * 1.5), spacing=spacing,
+                          # a scrolling column takes all the height it gets, so it is only as tall as its lines, up to a limit
+                          height=min(len(lines) * (tools.adapt_font(app, DIALOG_FONT) * 1.5 + spacing), tools.adapt_height(app, 60))),
         actions=[close_dialog_button(app)],
         font_size=DIALOG_FONT))
 
@@ -135,11 +155,11 @@ def open_history(app):
 
 def open_mod_dialog(app, editing):
     fields = {
-        "name": tools.entry(app, "Mod Name", font_size=DIALOG_FONT, hint_text="Enter mod name"),
-        "curseforge_id": tools.entry(app, "CurseForge ID", font_size=DIALOG_FONT, hint_text="Enter CurseForge ID"),
-        "modrinth_id": tools.entry(app, "Modrinth ID", font_size=DIALOG_FONT, hint_text="Enter Modrinth ID"),
-        "curseforge_deps": tools.entry(app, "Dependencies CurseForge Slugs", font_size=DIALOG_FONT, hint_text="Separate with [Space]"),
-        "modrinth_deps": tools.entry(app, "Dependencies Modrinth ID", font_size=DIALOG_FONT, hint_text="Separate with [Space]"),
+        "name": dialog_entry(app, "Mod Name", "Enter mod name"),
+        "curseforge_id": dialog_entry(app, "CurseForge ID", "Enter CurseForge ID"),
+        "modrinth_id": dialog_entry(app, "Modrinth ID", "Enter Modrinth ID"),
+        "curseforge_deps": dialog_entry(app, "Dependencies CurseForge Slugs", "Separate with [Space]"),
+        "modrinth_deps": dialog_entry(app, "Dependencies Modrinth ID", "Separate with [Space]"),
     }
     message = message_text(app)
 
@@ -157,19 +177,19 @@ def open_mod_dialog(app, editing):
         app.page.pop_dialog()
 
     if editing:
-        mod_id = tools.dropdown(app, list(main.registered_mods), label="Mod ID", font_size=DIALOG_FONT, on_select=fill_fields)
+        mod_id = dialog_dropdown(app, list(main.registered_mods), "Mod ID", on_select=fill_fields)
     else:
-        mod_id = tools.entry(app, "Mod ID", font_size=DIALOG_FONT, hint_text="Enter mod ID")
+        mod_id = dialog_entry(app, "Mod ID", "Enter mod ID")
 
     app.open_dialog(tools.dialog(app,
         title="Edit mod" if editing else "Add mod",
-        content=app.alignment("ccenter", mod_id, *fields.values(), message),
+        content=dialog_body(app, mod_id, *fields.values(), message),
         actions=[close_dialog_button(app), tools.ok_button(app, "Save" if editing else "Add", font_size=DIALOG_FONT, on_click=save)],
         font_size=DIALOG_FONT))
 
 
 def open_delete_mod_dialog(app):
-    mod_id = tools.dropdown(app, list(main.registered_mods), label="Mod ID", font_size=DIALOG_FONT)
+    mod_id = dialog_dropdown(app, list(main.registered_mods), "Mod ID")
     message = message_text(app)
 
     def delete():
@@ -182,7 +202,7 @@ def open_delete_mod_dialog(app):
 
     app.open_dialog(tools.dialog(app,
         title="Delete mod",
-        content=app.alignment("ccenter", mod_id, message),
+        content=dialog_body(app, mod_id, message),
         actions=[tools.ok_button(app, "Cancel", font_size=DIALOG_FONT, on_click=lambda: app.page.pop_dialog()),
                  tools.cancel_button(app, "Delete", font_size=DIALOG_FONT, on_click=delete)],
         font_size=DIALOG_FONT))
@@ -192,7 +212,7 @@ def open_delete_mod_dialog(app):
 # ---------- Changelog dialogs ----------
 
 def open_delete_changelog_dialog(app):
-    version = tools.dropdown(app, [], label="Version", font_size=DIALOG_FONT)
+    version = dialog_dropdown(app, [], "Version")
     message = message_text(app)
 
     def fill_versions():
@@ -206,11 +226,11 @@ def open_delete_changelog_dialog(app):
         fill_changelogs_table()
         app.page.pop_dialog()
 
-    mod_id = tools.dropdown(app, list(main.changelogs), label="Mod ID", font_size=DIALOG_FONT, on_select=fill_versions)
+    mod_id = dialog_dropdown(app, list(main.changelogs), "Mod ID", on_select=fill_versions)
 
     app.open_dialog(tools.dialog(app,
         title="Delete changelog",
-        content=app.alignment("ccenter", mod_id, version, message),
+        content=dialog_body(app, mod_id, version, message),
         actions=[tools.ok_button(app, "Cancel", font_size=DIALOG_FONT, on_click=lambda: app.page.pop_dialog()),
                  tools.cancel_button(app, "Delete", font_size=DIALOG_FONT, on_click=delete)],
         font_size=DIALOG_FONT))
@@ -220,42 +240,43 @@ def open_delete_changelog_dialog(app):
 # ---------- Main page ----------
 
 def main_ui(app):
-    tables["files"] = data_table(app, "ID", "Version", "Loader", "Minecraft", h=54)
+    tables["files"] = data_table(app, "ID", "Version", "Loader", "Minecraft", "Status", h=70)
 
-    app.add_element(app.alignment("rcenter", tables["files"].build(), h=62, expand=True))
-    app.add_element(app.alignment("rcenter",
-                        icon_button(app, ft.Icons.GET_APP_ROUNDED, "additional", lambda: scan_mods(app), w=6),
-                        icon_button(app, ft.Icons.FORMAT_LIST_BULLETED_ROUNDED, "additional", lambda: app.navigate("mods_register_page"), w=7),
-                        tools.main_button(app, "Publish", w=16, h=14, on_click=lambda: publish(app)),
-                        icon_button(app, ft.Icons.EDIT_DOCUMENT, "additional", lambda: app.navigate("changelogs_page"), w=7),
-                        icon_button(app, ft.Icons.HISTORY_ROUNDED, "additional", lambda: open_history(app), w=6),
-                    expand=True))
+    app.add_element(page_column(app,
+        tables["files"].build(),
+        app.alignment("rcenter",
+            action_button(app, ft.Icons.GET_APP_ROUNDED, "additional", lambda: scan_mods(app), "Scan mods"),
+            action_button(app, ft.Icons.FORMAT_LIST_BULLETED_ROUNDED, "additional", lambda: app.navigate("mods_register_page"), "Mods"),
+            tools.ok_button(app, "Publish", w=18, h=BUTTON_H, font_size=26, icon=ft.Icons.UPLOAD_ROUNDED, on_click=lambda: publish(app)),
+            action_button(app, ft.Icons.EDIT_DOCUMENT, "additional", lambda: app.navigate("changelogs_page"), "Changelogs"),
+            action_button(app, ft.Icons.HISTORY_ROUNDED, "additional", lambda: open_history(app), "History"),
+            spacing=tools.adapt_px(app, 16))))
 
 
 
 # ---------- Mods page ----------
 
 def mod_register_ui(app):
-    tables["mods"] = data_table(app, "Mod ID", "Name", "CurseForge ID", "Modrinth ID", h=48)
+    tables["mods"] = data_table(app, "Mod ID", "Name", "CurseForge ID", "Modrinth ID", h=58)
     fill_mods_table()
 
     list_page(app, tables["mods"],
-        icon_button(app, ft.Icons.ADD_ROUNDED, "ok", lambda: open_mod_dialog(app, editing=False), h=10),
-        icon_button(app, ft.Icons.EDIT_ROUNDED, "additional", lambda: open_mod_dialog(app, editing=True), h=10),
-        icon_button(app, ft.Icons.DELETE_FOREVER_ROUNDED, "cancel", lambda: open_delete_mod_dialog(app), h=10))
+        action_button(app, ft.Icons.ADD_ROUNDED, "ok", lambda: open_mod_dialog(app, editing=False), "Add mod"),
+        action_button(app, ft.Icons.EDIT_ROUNDED, "additional", lambda: open_mod_dialog(app, editing=True), "Edit mod"),
+        action_button(app, ft.Icons.DELETE_FOREVER_ROUNDED, "cancel", lambda: open_delete_mod_dialog(app), "Delete mod"))
 
 
 
 # ---------- Changelog pages ----------
 
 def changelogs_ui(app):
-    tables["changelogs"] = data_table(app, "Mod ID", "Version", "Update Name", h=48)
+    tables["changelogs"] = data_table(app, "Mod ID", "Version", "Update Name", h=58)
     fill_changelogs_table()
 
     list_page(app, tables["changelogs"],
-        icon_button(app, ft.Icons.ADD_ROUNDED, "ok", lambda: app.navigate("changelog_adder_page"), h=10),
-        icon_button(app, ft.Icons.EDIT_ROUNDED, "additional", lambda: app.navigate("changelog_editor_page"), h=10),
-        icon_button(app, ft.Icons.DELETE_FOREVER_ROUNDED, "cancel", lambda: open_delete_changelog_dialog(app), h=10))
+        action_button(app, ft.Icons.ADD_ROUNDED, "ok", lambda: app.navigate("changelog_adder_page"), "Add changelog"),
+        action_button(app, ft.Icons.EDIT_ROUNDED, "additional", lambda: app.navigate("changelog_editor_page"), "Edit changelog"),
+        action_button(app, ft.Icons.DELETE_FOREVER_ROUNDED, "cancel", lambda: open_delete_changelog_dialog(app), "Delete changelog"))
 
 
 def changelog_adder_ui(app):
@@ -288,16 +309,18 @@ def changelog_editing_ui(app, editing):
             return
         app.navigate("changelogs_page")
 
-    mod_id = tools.dropdown(app, list(main.registered_mods), label="Mod ID", w=48, h=10, font_size=DIALOG_FONT, on_select=fill_fields)
+    mod_id = tools.dropdown(app, list(main.registered_mods), label="Mod ID", w=FORM_W, font_size=DIALOG_FONT, on_select=fill_fields)
     if editing:
-        version = tools.dropdown(app, [], label="Mod version", w=48, h=10, font_size=DIALOG_FONT, on_select=fill_fields)
+        version = tools.dropdown(app, [], label="Mod version", w=FORM_W, font_size=DIALOG_FONT, on_select=fill_fields)
     else:
-        version = tools.entry(app, "Mod version", w=48, h=10, font_size=DIALOG_FONT, hint_text="Version", fit_parent_size=True, on_change=update_preview)
-    name = tools.entry(app, "Update name", w=48, h=10, font_size=DIALOG_FONT, hint_text="Update name", fit_parent_size=True, on_change=update_preview)
-    changes = tools.entry(app, "Changes list", w=48, h=30, font_size=DIALOG_FONT, hint_text="State all changes", multiline=True,
-                          fit_parent_size=True, collapsed=True, content_padding=15, on_change=update_preview)
+        version = tools.entry(app, "Mod version", w=FORM_W, font_size=DIALOG_FONT, hint_text="e.g. 1.2.0", on_change=update_preview)
+    name = tools.entry(app, "Update name", w=FORM_W, font_size=DIALOG_FONT, hint_text="Update name", on_change=update_preview)
+    # fills the rest of the form, its label and text start at the top
+    changes = tools.entry(app, "Changes list", w=FORM_W, font_size=DIALOG_FONT, hint_text="One change per line", multiline=True,
+                          fit_parent_size=True, expand=True, align_label_with_hint=True, text_vertical_align=ft.VerticalAlignment.START,
+                          on_change=update_preview)
 
-    changelog_form(app, [mod_id, version, name, changes], preview, message, save)
+    changelog_form(app, [mod_id, version, name], changes, preview, message, save)
 
 
 
@@ -326,6 +349,8 @@ def build():
     app = App()
 
     app.set_size("1/2")
+    app.set_theme("Emerald")
+    app.set_logo("assets/icon.png")
     app.is_fixed_size(True)
     app.custom_settings(build_settings())
     app.set_version(info.VERSION)
