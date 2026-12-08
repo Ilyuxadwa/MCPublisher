@@ -1,13 +1,14 @@
 [project]
 name = "mc-publisher"
 version = "1.0.0"
-dependencies=["flet", "pyperclip", "curl_cffi", "parse", "unified-ui @ git+https://github.com/Ilyuxadwa/UnifiedUI.git@v1.0.0"]
-
-[tool.flet.app]
-path = "scripts"
-module = "__init__"
+description = "Publish Minecraft mods to Modrinth and CurseForge in one click"
+requires-python = ">=3.14"
 
 [tool.flet]
 org = "dev.ileafdevelopment"
 product = "MCPublisher"
 company = "IleafDevelopment"
+
+[tool.flet.app]
+module = "__init__"
+exclude = ["README.md", "LICENSE", "requirements.txt", "pyproject.toml", "assets/mods"]

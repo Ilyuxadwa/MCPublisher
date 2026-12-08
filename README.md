@@ -58,13 +58,13 @@ pip install -r requirements.txt
 This also installs [UnifiedUI](https://github.com/Ilyuxadwa/UnifiedUI) 1.0.0 from GitHub. To install it on its own:
 
 ```bash
-pip install git+https://github.com/Ilyuxadwa/UnifiedUI.git@v1.0.0
+pip install https://github.com/Ilyuxadwa/UnifiedUI/releases/download/v1.0.0/unified_ui-1.0.0-py3-none-any.whl
 ```
 
 Run it from the project root:
 
 ```bash
-python scripts/__init__.py
+python __init__.py
 ```
 
 Before publishing, open the settings and add your **Modrinth** and **CurseForge** API tokens. Put your mod files into `assets/mods/` (or choose another folder in the settings). By default the file names must follow this format (you can change it in the settings):
@@ -88,7 +88,7 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows
 source .venv/bin/activate       # macOS / Linux
 pip install -r requirements.txt
-python scripts/__init__.py
+python __init__.py
 ```
 
 Always run the app from the project root: all paths (`config/...`, `assets/...`) are relative to it.
@@ -97,8 +97,8 @@ Always run the app from the project root: all paths (`config/...`, `assets/...`)
 
 ```
 MCPublisher/
+├── __init__.py         # launcher, starts the app from scripts/
 ├── scripts/            # all Python code
-│   ├── __init__.py     # launcher, only starts the app
 │   ├── application.py  # UI pages, tables and dialogs
 │   ├── main.py         # app context, settings, mods, changelogs and history
 │   ├── publisher.py    # builds releases and uploads them to the platforms

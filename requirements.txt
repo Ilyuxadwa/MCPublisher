@@ -1,4 +1,4 @@
 curl_cffi
 flet
 parse
-unified-ui @ git+https://github.com/Ilyuxadwa/UnifiedUI.git@v1.0.0
+unified-ui @ https://github.com/Ilyuxadwa/UnifiedUI/releases/download/v1.1.0/unified_ui-1.1.0-py3-none-any.whl

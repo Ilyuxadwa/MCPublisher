@@ -7,26 +7,25 @@ import utils
 
 
 
-DIALOG_FONT = 20       # text, fields and buttons of dialogs and the changelog form
-DIALOG_W = 32          # width of dialog fields, percent of the work area width
+DIALOG_FONT = 20
+DIALOG_W = 32
 TABLE_FONT = 22
-BUTTON_H = 11          # height of the action buttons under the tables, percent of the work area height
-FORM_W = 46            # width of each changelog form half, percent of the work area width
+BUTTON_H = 11
+FORM_W = 46
 
-STATUS_PILLS = {    # mod status -> (label, theme color attribute, icon) of the files table status pill
+STATUS_PILLS = {
     "ready": ("ready", "success_color", ft.Icons.CHECK_ROUNDED),
     "unknown": ("unknown", "error_color", ft.Icons.BLOCK_ROUNDED),
     "no_changelog": ("no changelog", "warning_color", ft.Icons.EDIT_NOTE_ROUNDED),
 }
 
-tables = {}     # table name -> tools.Table on the current page, rebuilt with each page
+tables = {}
 
 
 
 # ---------- Shared helpers ----------
 
 def action_button(app, icon, kind, on_click, tooltip=None):
-    # every square button under a table has the same size
     return tools.icon_button(app, icon, kind, on_click, h=BUTTON_H, tooltip=tooltip)
 
 
@@ -43,7 +42,6 @@ def close_dialog_button(app, text="Close"):
 
 
 def dialog_body(app, *controls):
-    # tight, so the dialog is only as tall as its fields
     return ft.Column(list(controls), tight=True, spacing=tools.adapt_px(app, 16), horizontal_alignment=ft.CrossAxisAlignment.CENTER)
 
 
@@ -144,7 +142,6 @@ def open_history(app):
         title="History",
         content=ft.Column([tools.primary_text(app, line, DIALOG_FONT) for line in lines], scroll=ft.ScrollMode.AUTO,
                           width=tools.adapt_width(app, DIALOG_W * 1.5), spacing=spacing,
-                          # a scrolling column takes all the height it gets, so it is only as tall as its lines, up to a limit
                           height=min(len(lines) * (tools.adapt_font(app, DIALOG_FONT) * 1.5 + spacing), tools.adapt_height(app, 60))),
         actions=[close_dialog_button(app)],
         font_size=DIALOG_FONT))
@@ -315,7 +312,6 @@ def changelog_editing_ui(app, editing):
     else:
         version = tools.entry(app, "Mod version", w=FORM_W, font_size=DIALOG_FONT, hint_text="e.g. 1.2.0", on_change=update_preview)
     name = tools.entry(app, "Update name", w=FORM_W, font_size=DIALOG_FONT, hint_text="Update name", on_change=update_preview)
-    # fills the rest of the form, its label and text start at the top
     changes = tools.entry(app, "Changes list", w=FORM_W, font_size=DIALOG_FONT, hint_text="One change per line", multiline=True,
                           fit_parent_size=True, expand=True, align_label_with_hint=True, text_vertical_align=ft.VerticalAlignment.START,
                           on_change=update_preview)

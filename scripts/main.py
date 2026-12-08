@@ -1,4 +1,5 @@
 from unified_ui.logger import Logger
+from unified_ui.paths import user_path
 
 import publisher
 import utils
@@ -9,7 +10,6 @@ import utils
 
 logger = Logger()
 
-# Current settings values; these are the defaults, replaced when saved ones load or Apply is pressed
 settings = {
     "mods_dir": "assets/mods",
     "mod_file_format": "{mod_id}[{mod_version}]-{loader}({mc_version}).jar",
@@ -21,15 +21,15 @@ settings = {
     "curseforge_token": "",
 }
 
-STATUS_DISPLAY_SETTINGS = {     # mod status -> setting that decides if it is shown ("ready" is always shown)
+STATUS_DISPLAY_SETTINGS = {
     "unknown": "display_unknown_mods",
     "no_changelog": "display_mods_without_changelog",
 }
 
-loaded_mods = []        # mod files found by the last scan
-history = []            # "<file><platform suffix>" for every published file
-registered_mods = {}    # mod_id -> {"name", "curseforge_id", "modrinth_id", "curseforge_deps", "modrinth_deps"}
-changelogs = {}         # mod_id -> version -> {"name", "changes"}
+loaded_mods = []
+history = []
+registered_mods = {}
+changelogs = {}
 
 
 
@@ -38,7 +38,7 @@ changelogs = {}         # mod_id -> version -> {"name", "changes"}
 async def start(app):
     global registered_mods, changelogs, history
 
-    utils.ensure_dir(settings["mods_dir"])
+    utils.ensure_dir(mods_dir())
     registered_mods = utils.from_json(await app.load("registered_mods"))
     changelogs = utils.from_json(await app.load("changelogs"))
     history = await app.load("history", default=[])
@@ -54,7 +54,11 @@ def setting_changer(key):
 def change_setting(key, value):
     settings[key] = value
     if key == "mods_dir":
-        utils.ensure_dir(value)
+        utils.ensure_dir(mods_dir())
+
+
+def mods_dir():
+    return user_path(settings["mods_dir"])
 
 
 
@@ -71,7 +75,7 @@ def scan_mods():
     global loaded_mods
 
     logger.clear()
-    loaded_mods, issues = utils.read_mod_files(settings["mods_dir"], settings["mod_file_format"])
+    loaded_mods, issues = utils.read_mod_files(mods_dir(), settings["mod_file_format"])
     for level, text in issues:
         log(level, text)
 
@@ -205,7 +209,7 @@ def publish(app):
         logger.error(utils.message("no_mods_loaded"))
 
     tokens = {"curseforge": settings["curseforge_token"], "modrinth": settings["modrinth_token"]}
-    results = publisher.publish_all(loaded_mods, registered_mods, changelogs, settings["mods_dir"], tokens, history)
+    results = publisher.publish_all(loaded_mods, registered_mods, changelogs, mods_dir(), tokens, history)
     for result in results:
         log(result["level"], f"{result['file']} {result['text']}")
         if result["level"] == "success" and settings["save_cache"]:
