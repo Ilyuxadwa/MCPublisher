@@ -1,32 +1,31 @@
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/banner.svg" alt="MCPublisher — publish Minecraft mods to Modrinth and CurseForge in one click" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/banner.svg" alt="MCPublisher — publish Minecraft mods to Modrinth and CurseForge in one click" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/about.svg" alt="About" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/about.svg" alt="About" width="100%"></a>
 </p>
 
 MCPublisher is an easy way to publish Minecraft mods with different versions to Modrinth and CurseForge at the same time. Drop your built `.jar` files into one folder, register each mod once, write a changelog for the version, and upload every file to both platforms with one click. MCPublisher remembers what was already published, so nothing is uploaded twice.
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_0.jpg" alt="MCPublisher" width="31%">&nbsp;&nbsp;
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_1.jpg" alt="Check all mods" width="31%">&nbsp;&nbsp;
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_2.jpg" alt="Register every mod once" width="31%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_1.jpg" alt="Check all mods" width="48%"></a>&nbsp;&nbsp;&nbsp;
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_2.jpg" alt="Register every mod once" width="48%"></a>
   <br><br>
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_3.jpg" alt="Write nice changelogs" width="31%">&nbsp;&nbsp;
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_4.jpg" alt="And finally upload with one click" width="31%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_3.jpg" alt="Write nice changelogs" width="48%"></a>&nbsp;&nbsp;&nbsp;
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/project/MCPublisher/mcp_4.jpg" alt="And finally upload with one click" width="48%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/features.svg" alt="Features" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/features.svg" alt="Features" width="100%"></a>
 </p>
 
 - **Two platforms at once** — upload to Modrinth and CurseForge in one click.
@@ -40,58 +39,83 @@ MCPublisher is an easy way to publish Minecraft mods with different versions to 
 - **Unified look** — built with [UnifiedUI](https://github.com/Ilyuxadwa/UnifiedUI) and its themes.
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/installation.svg" alt="Installation" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/installation.svg" alt="Installation" width="100%"></a>
 </p>
 
-Requires **Python 3.14+**.
+Requires **Windows**.
 
-```bash
-git clone https://github.com/Ilyuxadwa/MCPublisher.git
-cd MCPublisher
-pip install -r requirements.txt
-```
+1. Download `MCPublisher <version>.exe` from the **Assets** of the **[latest release](https://github.com/Ilyuxadwa/MCPublisher/releases/latest)**.
+2. Put it in its own folder, for example `Documents\MCPublisher`, and run it. The app is portable: no setup, it starts right away.
+3. If Windows SmartScreen says it protected your PC, click **More info** → **Run anyway**. The app is not signed with a paid certificate, so Windows does not know it yet.
 
-This also installs [UnifiedUI](https://github.com/Ilyuxadwa/UnifiedUI) 1.0.0 from GitHub. To install it on its own:
+### First steps
 
-```bash
-pip install https://github.com/Ilyuxadwa/UnifiedUI/releases/download/v1.0.0/unified_ui-1.0.0-py3-none-any.whl
-```
-
-Run it from the project root:
-
-```bash
-python __init__.py
-```
-
-Before publishing, open the settings and add your **Modrinth** and **CurseForge** API tokens. Put your mod files into `assets/mods/` (or choose another folder in the settings). By default the file names must follow this format (you can change it in the settings):
+1. Open the settings and add your **Modrinth** and **CurseForge** API tokens.
+2. Put your mod files into `assets\mods\` next to the `.exe`, or choose another folder in the settings. By default the file names must follow this format (you can change it in the settings):
 
 ```
 {mod_id}[{mod_version}]-{loader}({mc_version}).jar
 ```
 
+For example: `my_mod[1.2.0]-fabric(1.21.4).jar`.
+
+3. Register each new mod, write a changelog for its version and press the upload button.
+
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/developers_guide.svg" alt="Developers Guide" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/developers_guide.svg" alt="Developers Guide" width="100%"></a>
 </p>
+
+Want to add a platform, a loader or fix a bug? Contributions are welcome.
 
 ### Setup
 
+Requires **Python 3.14+** and **Git**.
+
+1. **Fork** this repository on GitHub (the **Fork** button at the top right).
+2. Clone your fork and install the dependencies:
+
 ```bash
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS / Linux
+git clone https://github.com/<your-username>/MCPublisher.git
+cd MCPublisher
 pip install -r requirements.txt
+```
+
+This also installs [UnifiedUI](https://github.com/Ilyuxadwa/UnifiedUI) from its GitHub release.
+
+3. Run the app:
+
+```bash
 python __init__.py
 ```
 
-Always run the app from the project root: all paths (`config/...`, `assets/...`) are relative to it.
+### Making a change
+
+1. Create a branch for your change:
+
+```bash
+git checkout -b my-change
+```
+
+2. Make your changes and check them in the app.
+3. Commit and push them to your fork:
+
+```bash
+git add .
+git commit -m "Add Quilt dependency types"
+git push origin my-change
+```
+
+4. On GitHub, open a **pull request** from your branch to `main` of [Ilyuxadwa/MCPublisher](https://github.com/Ilyuxadwa/MCPublisher). Describe what you changed and why, and how you tested it.
+
+Never commit your API tokens or your mod files.
 
 ### Repository layout
 
@@ -108,11 +132,12 @@ MCPublisher/
 │   ├── platforms.json  # API URLs and loader names of each platform
 │   └── messages.json   # all messages shown to the user
 ├── assets/
+│   ├── icon.png        # app icon
 │   └── mods/           # default folder for mod files to publish
-└── pyproject.toml      # package info and Flet build settings
+└── pyproject.toml      # project info and Flet build settings
 ```
 
-Dependencies go one way: `__init__.py` → `application.py` / `main.py` → feature modules → `utils.py`. Feature modules never import `main`.
+All paths (`config/...`, `assets/...`) are relative to the project root; the launcher switches to it, so `python __init__.py` works from any folder. Dependencies go one way: `__init__.py` → `application.py` / `main.py` → feature modules → `utils.py`. Feature modules never import `main`.
 
 ### Adding features
 
@@ -122,20 +147,12 @@ Dependencies go one way: `__init__.py` → `application.py` / `main.py` → feat
 - **New setting** — add the default to `settings` in `main.py` and the field to the settings dialog in `application.py`.
 - **New feature module** — create `scripts/<feature>.py`, put tunable values in `config/` and load them through `utils.py`, then wire it up in `main.py`.
 
-### Building
-
-The Flet build settings are in `pyproject.toml`:
-
-```bash
-flet build windows
-```
-
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/stay_with_us.svg" alt="Stay with us" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/stay_with_us.svg" alt="Stay with us" width="100%"></a>
 </p>
 
 <p align="center">
@@ -145,11 +162,11 @@ flet build windows
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/divider.svg" alt="" width="100%"></a>
 </p>
 
 <p align="center">
-  <img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/license.svg" alt="License" width="100%">
+  <a><img src="https://ilyuxadwa.github.io/Pages-Design-Assets/repositories_assets/section/license.svg" alt="License" width="100%"></a>
 </p>
 
 MCPublisher is released under the [MIT License](LICENSE). © 2026 Ilyuxadwa
