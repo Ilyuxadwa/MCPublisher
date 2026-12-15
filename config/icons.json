@@ -1,0 +1,17 @@
+{
+    "return": "ARROW_BACK_ROUNDED",
+    "save": "SAVE_ROUNDED",
+    "add": "ADD_ROUNDED",
+    "edit": "EDIT_ROUNDED",
+    "delete": "DELETE_FOREVER_ROUNDED",
+
+    "scan": "GET_APP_ROUNDED",
+    "mods": "FORMAT_LIST_BULLETED_ROUNDED",
+    "publish": "UPLOAD_ROUNDED",
+    "changelogs": "EDIT_DOCUMENT",
+    "history": "HISTORY_ROUNDED",
+
+    "status-ready": "CHECK_ROUNDED",
+    "status-unknown": "BLOCK_ROUNDED",
+    "status-no_changelog": "EDIT_NOTE_ROUNDED"
+}

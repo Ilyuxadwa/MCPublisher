@@ -1,4 +1,4 @@
-from unified_ui import App, Settings, tools
+from unified_ui import App, Settings, icon, tools
 import flet as ft
 
 import info
@@ -14,9 +14,9 @@ BUTTON_H = 11
 FORM_W = 46
 
 STATUS_PILLS = {
-    "ready": ("ready", "success_color", ft.Icons.CHECK_ROUNDED),
-    "unknown": ("unknown", "error_color", ft.Icons.BLOCK_ROUNDED),
-    "no_changelog": ("no changelog", "warning_color", ft.Icons.EDIT_NOTE_ROUNDED),
+    "ready": ("ready", "success_color", icon("status-ready")),
+    "unknown": ("unknown", "error_color", icon("status-unknown")),
+    "no_changelog": ("no changelog", "warning_color", icon("status-no_changelog")),
 }
 
 tables = {}
@@ -30,7 +30,7 @@ def action_button(app, icon, kind, on_click, tooltip=None):
 
 
 def back_button(app, page):
-    return app.alignment("rstart", tools.icon_button(app, ft.Icons.ARROW_BACK_ROUNDED, "main", lambda: app.navigate(page), h=8), w=FORM_W * 2 + 4)
+    return app.alignment("rstart", tools.icon_button(app, icon("return"), "main", lambda: app.navigate(page), h=8), w=FORM_W * 2 + 4)
 
 
 def message_text(app):
@@ -86,7 +86,7 @@ def changelog_form(app, inputs, changes, preview, message, on_save):
         app.alignment("rend",
             message,
             tools.cancel_button(app, "Close", w=11, h=8, font_size=DIALOG_FONT, on_click=lambda: app.navigate("changelogs_page")),
-            tools.ok_button(app, "Save", w=11, h=8, font_size=DIALOG_FONT, icon=ft.Icons.SAVE_ROUNDED, on_click=on_save),
+            tools.ok_button(app, "Save", w=11, h=8, font_size=DIALOG_FONT, icon=icon("save"), on_click=on_save),
             w=FORM_W, spacing=tools.adapt_px(app, 16)),
         w=FORM_W, h=72, spacing=gap)
     app.add_element(page_column(app,
@@ -100,8 +100,8 @@ def changelog_form(app, inputs, changes, preview, message, on_save):
 def fill_files_table():
     table = tables["files"].clear()
     for mod, status in main.scan_mods():
-        text, color, icon = STATUS_PILLS[status]
-        table.add_row(mod["mod_id"], mod["version"], mod["loader"], mod["mc_version"], tools.pill(table.app, text, getattr(table.app.theme, color), icon, font_size=20))
+        text, color, status_icon = STATUS_PILLS[status]
+        table.add_row(mod["mod_id"], mod["version"], mod["loader"], mod["mc_version"], tools.pill(table.app, text, getattr(table.app.theme, color), status_icon, font_size=20))
     table.update()
 
 
@@ -242,11 +242,11 @@ def main_ui(app):
     app.add_element(page_column(app,
         tables["files"].build(),
         app.alignment("rcenter",
-            action_button(app, ft.Icons.GET_APP_ROUNDED, "additional", lambda: scan_mods(app), "Scan mods"),
-            action_button(app, ft.Icons.FORMAT_LIST_BULLETED_ROUNDED, "additional", lambda: app.navigate("mods_register_page"), "Mods"),
-            tools.ok_button(app, "Publish", w=18, h=BUTTON_H, font_size=26, icon=ft.Icons.UPLOAD_ROUNDED, on_click=lambda: publish(app)),
-            action_button(app, ft.Icons.EDIT_DOCUMENT, "additional", lambda: app.navigate("changelogs_page"), "Changelogs"),
-            action_button(app, ft.Icons.HISTORY_ROUNDED, "additional", lambda: open_history(app), "History"),
+            action_button(app, icon("scan"), "additional", lambda: scan_mods(app), "Scan mods"),
+            action_button(app, icon("mods"), "additional", lambda: app.navigate("mods_register_page"), "Mods"),
+            tools.ok_button(app, "Publish", w=18, h=BUTTON_H, font_size=26, icon=icon("publish"), on_click=lambda: publish(app)),
+            action_button(app, icon("changelogs"), "additional", lambda: app.navigate("changelogs_page"), "Changelogs"),
+            action_button(app, icon("history"), "additional", lambda: open_history(app), "History"),
             spacing=tools.adapt_px(app, 16))))
 
 
@@ -258,9 +258,9 @@ def mod_register_ui(app):
     fill_mods_table()
 
     list_page(app, tables["mods"],
-        action_button(app, ft.Icons.ADD_ROUNDED, "ok", lambda: open_mod_dialog(app, editing=False), "Add mod"),
-        action_button(app, ft.Icons.EDIT_ROUNDED, "additional", lambda: open_mod_dialog(app, editing=True), "Edit mod"),
-        action_button(app, ft.Icons.DELETE_FOREVER_ROUNDED, "cancel", lambda: open_delete_mod_dialog(app), "Delete mod"))
+        action_button(app, icon("add"), "ok", lambda: open_mod_dialog(app, editing=False), "Add mod"),
+        action_button(app, icon("edit"), "additional", lambda: open_mod_dialog(app, editing=True), "Edit mod"),
+        action_button(app, icon("delete"), "cancel", lambda: open_delete_mod_dialog(app), "Delete mod"))
 
 
 
@@ -271,9 +271,9 @@ def changelogs_ui(app):
     fill_changelogs_table()
 
     list_page(app, tables["changelogs"],
-        action_button(app, ft.Icons.ADD_ROUNDED, "ok", lambda: app.navigate("changelog_adder_page"), "Add changelog"),
-        action_button(app, ft.Icons.EDIT_ROUNDED, "additional", lambda: app.navigate("changelog_editor_page"), "Edit changelog"),
-        action_button(app, ft.Icons.DELETE_FOREVER_ROUNDED, "cancel", lambda: open_delete_changelog_dialog(app), "Delete changelog"))
+        action_button(app, icon("add"), "ok", lambda: app.navigate("changelog_adder_page"), "Add changelog"),
+        action_button(app, icon("edit"), "additional", lambda: app.navigate("changelog_editor_page"), "Edit changelog"),
+        action_button(app, icon("delete"), "cancel", lambda: open_delete_changelog_dialog(app), "Delete changelog"))
 
 
 def changelog_adder_ui(app):
