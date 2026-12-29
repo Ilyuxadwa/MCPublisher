@@ -14,6 +14,8 @@
     "not_a_mod_file": "{file}: This file is not a valid mod file, skipping...",
     "bad_file_name": "{file}: This file does not follow the required naming convention, skipping...",
 
+    "packs_not_supported": "Resource packs are not supported yet.",
+
     "upload_success": "was published to {platform} as file {file_id}",
     "upload_bad_response": "{platform} returned non-JSON response [{status}]: {body}",
     "upload_failed": "{platform} upload failed [{status}]: {body}",

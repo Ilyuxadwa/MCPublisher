@@ -5,8 +5,11 @@
     "edit": "EDIT_ROUNDED",
     "delete": "DELETE_FOREVER_ROUNDED",
 
+    "mods": "EXTENSION_ROUNDED",
+    "packs": "PALETTE_ROUNDED",
+
     "scan": "GET_APP_ROUNDED",
-    "mods": "FORMAT_LIST_BULLETED_ROUNDED",
+    "register": "FORMAT_LIST_BULLETED_ROUNDED",
     "publish": "UPLOAD_ROUNDED",
     "changelogs": "EDIT_DOCUMENT",
     "history": "HISTORY_ROUNDED",

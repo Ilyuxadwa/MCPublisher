@@ -13,6 +13,8 @@ logger = Logger()
 settings = {
     "mods_dir": "assets/mods",
     "mod_file_format": "{mod_id}[{mod_version}]-{loader}({mc_version}).jar",
+    "packs_dir": "assets/resourcepacks",
+    "pack_file_format": "{pack_id}[{pack_version}]({mc_version}).zip",
     "display_unknown_mods": True,
     "display_mods_without_changelog": True,
     "show_logs": True,
