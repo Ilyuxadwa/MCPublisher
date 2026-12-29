@@ -1,6 +1,6 @@
 [project]
 name = "mc-publisher"
-version = "1.0.0"
+version = "1.0.1"
 description = "Publish Minecraft mods to Modrinth and CurseForge in one click"
 requires-python = ">=3.14"
 
